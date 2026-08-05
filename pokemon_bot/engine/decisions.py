@@ -66,7 +66,11 @@ def remaining_count(team: Dict[str, Pokemon]) -> int:
 
 
 def is_endgame(battle) -> bool:
-    return remaining_count(battle.team) <= 2 or remaining_count(battle.opponent_team) <= 2
+    # Guard against "team not populated yet" (e.g. before either side has
+    # sent out a Pokemon) reading as 0 remaining -> falsely "endgame".
+    our_alive = remaining_count(battle.team)
+    opp_alive = remaining_count(battle.opponent_team)
+    return (0 < our_alive <= 2) or (0 < opp_alive <= 2)
 
 
 def identify_wincon(battle) -> Optional[str]:
@@ -153,6 +157,12 @@ def score_move(
     defender = battle.opponent_active_pokemon
     desc = f"move:{move.id}" + (" +tera" if tera else "")
     cand = Candidate(order=None, score=0.0, desc=desc)
+
+    if attacker is None or defender is None:
+        # Defensive: shouldn't normally happen (a move request implies both
+        # an active attacker and a known opponent), but never crash the
+        # whole turn's decision over a protocol edge case.
+        return cand
 
     ev.ensure_stats(battle, attacker)
     ev.ensure_stats(battle, defender)
@@ -363,6 +373,29 @@ def score_switch(
     cand = Candidate(order=None, score=0.0, desc=desc)
 
     ev.ensure_stats(battle, candidate_mon)
+
+    if opp is None:
+        # Nothing revealed yet on the opponent's side - this is the very
+        # first lead choice of the battle (both sides choose a lead before
+        # either "|switch|" is broadcast). Fall back to an aggregate
+        # matchup against whatever team preview has shown us, same
+        # heuristic as DecisionEngine.teampreview.
+        revealed = list(battle.teampreview_opponent_team) or list(battle.opponent_team.values())
+        if revealed:
+            agg = 0.0
+            for o in revealed:
+                agg += max(
+                    o.damage_multiplier(candidate_mon.type_1),
+                    o.damage_multiplier(candidate_mon.type_2) if candidate_mon.type_2 else 0.0,
+                )
+                agg -= 0.5 * max(
+                    candidate_mon.damage_multiplier(o.type_1),
+                    candidate_mon.damage_multiplier(o.type_2) if o.type_2 else 0.0,
+                )
+            cand.add(weights, "switch", "matchup_gain", agg / len(revealed))
+        cand.add(weights, "switch", "momentum_penalty", 1.0)
+        return cand
+
     ev.ensure_stats(battle, opp)
 
     # Type matchup: how safe is candidate_mon defensively, and how well does
