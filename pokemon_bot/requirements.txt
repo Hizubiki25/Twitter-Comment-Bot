@@ -1,0 +1,4 @@
+poke-env>=0.15.0
+
+# Optional: only needed if you use a .yaml/.yml config file instead of .json.
+PyYAML>=6.0
