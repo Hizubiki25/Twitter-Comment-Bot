@@ -1,1 +1,9 @@
 node_modules/
+
+# pokemon_bot runtime output
+/data/
+/logs/
+/results/
+/replays/
+__pycache__/
+*.pyc

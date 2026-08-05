@@ -1,0 +1,23 @@
+{
+  "username": null,
+  "server": "showdown",
+  "battle_format": "gen9ou",
+  "n_battles": 20,
+  "mode": "ladder",
+  "max_concurrent_battles": 1,
+  "team_file": "pokemon_bot/examples/sample_team.txt",
+  "force_timer_on": true,
+  "weights_file": "data/weights.json",
+  "learning_rate": 0.05,
+  "l2_lambda": 0.01,
+  "confidence_k": 5.0,
+  "epsilon_start": 0.15,
+  "epsilon_decay": 0.97,
+  "epsilon_min": 0.02,
+  "tera_min_turn": 1,
+  "tera_score_threshold": 3.0,
+  "log_dir": "logs",
+  "results_dir": "results",
+  "log_level": "INFO",
+  "dry_run": false
+}
